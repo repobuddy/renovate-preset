@@ -38,14 +38,22 @@ first, then copy it here.
   pass. Branch protection decides what "pass" means.
 - **What merges by itself:**
   - minor, patch, pin and digest updates;
-  - any update to a `devDependencies` entry, including a major one;
+  - majors of most `devDependencies` and `packageManager` (after a 7 day soak),
+    and GitHub Actions majors;
   - vulnerability fixes, after a 1 day soak (`vulnerabilityAlerts`);
-  - weekly lock file maintenance (`lockFileMaintenance`).
+  - weekly lock file maintenance (`lockFileMaintenance`, Monday before 6am).
 - **`@types/node` never merges by itself.** It tracks the Node range a package
   supports, so every update, of any size, waits for a person. Its majors also
   wait for dependency dashboard approval, like Node majors.
+- **TypeScript majors wait for dependency dashboard approval** and do not
+  automerge, including when TypeScript is a `devDependency`. Tooling often lags
+  a new TypeScript major.
+- **`@biomejs/biome` is pinned** (`rangeStrategy: pin`) so lock file maintenance
+  cannot advance it past the Biome config schema checked into the repo.
 - **Majors of runtime dependencies stay manual.** They do not automerge, and
-  their branches carry a `major-` prefix so they are easy to find.
+  their branches carry a `major-` prefix so they are easy to find. Major update
+  branches are only created on the Monday-before-6am schedule (security fixes
+  still skip the schedule).
 - **Changeset labels for the shared `dep-changeset.yml` workflow**
   ([repobuddy/.github](https://github.com/repobuddy/.github)). Updates to
   `dependencies`, `optionalDependencies` and pnpm catalog entries
@@ -53,8 +61,10 @@ first, then copy it here.
   updates, and `dep-changeset:human` for majors. Every `peerDependencies` update
   gets `dep-changeset:human`. The workflow fails closed on a runtime change with
   neither label.
-- **`rebaseWhen: "behind-base-branch"`**: branches are refreshed whenever the
-  base branch moves, not only when they conflict.
+- **`rebaseWhen: "automerging"`**: branches that are set to automerge stay
+  current with the base branch (needed when required checks are strict).
+  Branches that are not set to automerge are not rebased on every base move, so
+  a failing major does not burn CI on each push to main.
 
 Two behaviours come from Renovate's defaults rather than from keys in this file:
 
